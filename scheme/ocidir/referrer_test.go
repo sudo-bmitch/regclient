@@ -41,7 +41,7 @@ func TestReferrer(t *testing.T) {
 		t.Fatalf("failed to setup tempDir: %v", err)
 	}
 	o := New()
-	repo := "ocidir://" + tempDir + "/testrepo"
+	repo := "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo"
 	tagName := "v3"
 	aType := "application/example.sbom"
 	bType := "application/example.sig"

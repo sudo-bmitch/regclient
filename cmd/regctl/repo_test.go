@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -37,13 +38,16 @@ import (
 func TestRepoCopy(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	regHandler := olareg.New(oConfig.Config{
+	regHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "../../testdata",
+			RootDir:   filepath.FromSlash("../../testdata"),
 		},
 		API: oConfig.ConfigAPI{},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	ts := httptest.NewServer(regHandler)
 	tsURL, _ := url.Parse(ts.URL)
 	tsHost := tsURL.Host

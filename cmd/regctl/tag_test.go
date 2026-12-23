@@ -21,6 +21,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -108,15 +109,18 @@ func TestTagList(t *testing.T) {
 func TestTagRm(t *testing.T) {
 	t.Parallel()
 	boolT := true
-	regHandler := olareg.New(oConfig.Config{
+	regHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "../../testdata",
+			RootDir:   filepath.FromSlash("../../testdata"),
 		},
 		API: oConfig.ConfigAPI{
 			DeleteEnabled: &boolT,
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	ts := httptest.NewServer(regHandler)
 	tsURL, _ := url.Parse(ts.URL)
 	tsHost := tsURL.Host

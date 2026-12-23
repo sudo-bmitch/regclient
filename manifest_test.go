@@ -25,6 +25,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -175,15 +176,18 @@ func TestManifest(t *testing.T) {
 	// create servers
 	boolT := true
 	tsInternal := httptest.NewServer(reqresp.NewHandler(t, rrs))
-	olaregHandler := olareg.New(oConfig.Config{
+	olaregHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "./testdata",
+			RootDir:   filepath.FromSlash("./testdata"),
 		},
 		API: oConfig.ConfigAPI{
 			DeleteEnabled: &boolT,
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	tsOlareg := httptest.NewServer(olaregHandler)
 	tsOlaregURL, _ := url.Parse(tsOlareg.URL)
 	tsOlaregHost := tsOlaregURL.Host

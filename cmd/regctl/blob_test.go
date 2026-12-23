@@ -16,6 +16,7 @@ package main
 
 import (
 	"bytes"
+	"path/filepath"
 	"testing"
 )
 
@@ -72,12 +73,12 @@ func TestBlob(t *testing.T) {
 			stdin: bytes.NewBufferString(bufStr),
 		}
 		// put a blob
-		dig, err := cobraTest(t, &cobraOpts, "blob", "put", "--format", "{{println .Digest}}", "ocidir://"+dir)
+		dig, err := cobraTest(t, &cobraOpts, "blob", "put", "--format", "{{println .Digest}}", "ocidir://"+filepath.ToSlash(dir))
 		if err != nil {
 			t.Fatalf("failed to put blob: %v", err)
 		}
 		// get the blob from the tempdir
-		out, err := cobraTest(t, nil, "blob", "get", "--format", "{{printPretty .}}", "ocidir://"+dir, dig)
+		out, err := cobraTest(t, nil, "blob", "get", "--format", "{{printPretty .}}", "ocidir://"+filepath.ToSlash(dir), dig)
 		if err != nil {
 			t.Errorf("failed to blob get: %v", err)
 		}
@@ -85,12 +86,12 @@ func TestBlob(t *testing.T) {
 			t.Errorf("unexpected blob output, expected %s, received %s", bufStr, out)
 		}
 		// delete the blob
-		_, err = cobraTest(t, nil, "blob", "delete", "ocidir://"+dir, dig)
+		_, err = cobraTest(t, nil, "blob", "delete", "ocidir://"+filepath.ToSlash(dir), dig)
 		if err != nil {
 			t.Fatalf("failed to delete blob: %v", err)
 		}
 		// verify blob was deleted
-		_, err = cobraTest(t, nil, "blob", "get", "--format", "{{printPretty .}}", "ocidir://"+dir, dig)
+		_, err = cobraTest(t, nil, "blob", "get", "--format", "{{printPretty .}}", "ocidir://"+filepath.ToSlash(dir), dig)
 		if err == nil {
 			t.Errorf("get deleted blob did not fail")
 		}
@@ -99,12 +100,12 @@ func TestBlob(t *testing.T) {
 	t.Run("Copy", func(t *testing.T) {
 		dir := t.TempDir()
 		// copy the blob to the tempdir
-		_, err := cobraTest(t, nil, "blob", "copy", repo, "ocidir://"+dir, digBaseA)
+		_, err := cobraTest(t, nil, "blob", "copy", repo, "ocidir://"+filepath.ToSlash(dir), digBaseA)
 		if err != nil {
 			t.Fatalf("failed to blob copy: %v", err)
 		}
 		// get the blob from the tempdir
-		out, err := cobraTest(t, nil, "blob", "get", "--format", "{{printPretty .}}", "ocidir://"+dir, digBaseA)
+		out, err := cobraTest(t, nil, "blob", "get", "--format", "{{printPretty .}}", "ocidir://"+filepath.ToSlash(dir), digBaseA)
 		if err != nil {
 			t.Errorf("failed to blob get: %v", err)
 		}

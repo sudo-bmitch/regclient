@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -90,8 +91,8 @@ func (tr *BTarReader) ReadFile(filename string) (*tar.Header, io.Reader, error) 
 	if strings.HasPrefix(filename, ".wh.") {
 		return nil, nil, fmt.Errorf(".wh. prefix is reserved for whiteout files")
 	}
-	// normalize filenames,
-	filename = filepath.Clean(filename)
+	// normalize filenames with unix style slashes so it works cross platform
+	filename = path.Clean(filepath.ToSlash(filename))
 	if filename[0] == '/' {
 		filename = filename[1:]
 	}
@@ -111,7 +112,7 @@ func (tr *BTarReader) ReadFile(filename string) (*tar.Header, io.Reader, error) 
 			}
 			return nil, nil, err
 		}
-		thFile := filepath.Clean(th.Name)
+		thFile := path.Clean(filepath.ToSlash(th.Name))
 		if thFile[0] == '/' {
 			thFile = thFile[1:]
 		}
@@ -120,7 +121,7 @@ func (tr *BTarReader) ReadFile(filename string) (*tar.Header, io.Reader, error) 
 			return th, rdr, nil
 		}
 		// check/track whiteout file
-		name := filepath.Base(th.Name)
+		name := path.Base(filepath.ToSlash(th.Name))
 		if !whiteout && strings.HasPrefix(name, ".wh.") && tarCmpWhiteout(th.Name, filename) {
 			// continue searching after finding a whiteout file
 			// a new file may be created in the same layer
@@ -135,9 +136,9 @@ func (tr *BTarReader) ReadFile(filename string) (*tar.Header, io.Reader, error) 
 }
 
 func tarCmpWhiteout(whFile, tgtFile string) bool {
-	whSplit := strings.Split(whFile, "/")
-	tgtSplit := strings.Split(tgtFile, "/")
-	// the -1 handles the opaque whiteout
+	whSplit := strings.Split(filepath.ToSlash(whFile), "/")
+	tgtSplit := strings.Split(filepath.ToSlash(tgtFile), "/")
+	// whiteout in a subdirectory, -1 to handle opaque entry below
 	if len(whSplit)-1 > len(tgtSplit) {
 		return false
 	}

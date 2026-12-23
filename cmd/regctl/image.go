@@ -1500,10 +1500,12 @@ func (opts *imageOpts) runImageExport(cmd *cobra.Command, args []string) error {
 	}
 	var w io.Writer
 	if len(args) == 2 {
-		w, err = os.Create(args[1])
+		fh, err := os.Create(args[1])
 		if err != nil {
 			return err
 		}
+		defer fh.Close()
+		w = fh
 	} else {
 		w = cmd.OutOrStdout()
 	}

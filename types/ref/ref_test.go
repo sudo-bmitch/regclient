@@ -16,6 +16,7 @@ package ref
 
 import (
 	"errors"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -26,6 +27,11 @@ var testDigest = "sha256:15f840677a5e245d9ea199eb9b026b1539208a5183621dced7b469f
 
 func TestNew(t *testing.T) {
 	t.Parallel()
+	errWinPath := errs.ErrInvalidReference
+	if runtime.GOOS == "windows" {
+		errWinPath = nil
+	}
+
 	tt := []struct {
 		name       string
 		ref        string
@@ -449,6 +455,33 @@ func TestNew(t *testing.T) {
 		{
 			name:  "localhost missing repo",
 			ref:   "localhost:5000",
+			wantE: errs.ErrInvalidReference,
+		},
+		{
+			name:       "ocidir with windows path",
+			ref:        "ocidir://c:/temp/repo:tag",
+			scheme:     "ocidir",
+			registry:   "",
+			repository: "",
+			tag:        "tag",
+			digest:     "",
+			path:       "c:/temp/repo",
+			wantE:      errWinPath, // windows paths are only allowed on windows systems
+		},
+		{
+			name:       "ocidir with windows path upper case",
+			ref:        "ocidir://C:/Temp/Direct~1/repo:tag",
+			scheme:     "ocidir",
+			registry:   "",
+			repository: "",
+			tag:        "tag",
+			digest:     "",
+			path:       "C:/Temp/Direct~1/repo",
+			wantE:      errWinPath, // windows paths are only allowed on windows systems
+		},
+		{
+			name:  "backslashes disallowed",
+			ref:   "ocidir://c:\\temp\\repo:tag",
 			wantE: errs.ErrInvalidReference,
 		},
 	}

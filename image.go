@@ -25,6 +25,7 @@ import (
 	"io"
 	"log/slog"
 	"net/url"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -1423,7 +1424,7 @@ func (rc *RegClient) imageImportDockerAddLayerHandlers(ctx context.Context, r re
 	trd.dockerManifest.Layers = make([]descriptor.Descriptor, len(trd.dockerManifestList[index].Layers))
 
 	// add handler for config
-	trd.handlers[filepath.ToSlash(filepath.Clean(trd.dockerManifestList[index].Config))] = func(header *tar.Header, trd *tarReadData) error {
+	trd.handlers[path.Clean(filepath.ToSlash(trd.dockerManifestList[index].Config))] = func(header *tar.Header, trd *tarReadData) error {
 		// upload blob, digest is unknown
 		d, err := rc.BlobPut(ctx, r, descriptor.Descriptor{Size: header.Size}, trd.tr)
 		if err != nil {
@@ -1441,7 +1442,7 @@ func (rc *RegClient) imageImportDockerAddLayerHandlers(ctx context.Context, r re
 	// add handlers for each layer
 	for i, layerFile := range trd.dockerManifestList[index].Layers {
 		func(i int) {
-			trd.handlers[filepath.ToSlash(filepath.Clean(layerFile))] = func(header *tar.Header, trd *tarReadData) error {
+			trd.handlers[path.Clean(filepath.ToSlash(layerFile))] = func(header *tar.Header, trd *tarReadData) error {
 				// ensure blob is compressed
 				rdrUC, err := archive.Decompress(trd.tr)
 				if err != nil {
@@ -1766,7 +1767,7 @@ func (trd *tarReadData) tarReadAll(rs io.ReadSeeker) error {
 			} else if err != nil {
 				return err
 			}
-			name := filepath.ToSlash(filepath.Clean(header.Name))
+			name := path.Clean(filepath.ToSlash(header.Name))
 			// track symlinks
 			if header.Typeflag == tar.TypeSymlink || header.Typeflag == tar.TypeLink {
 				// normalize target relative to root of tar
@@ -1777,7 +1778,7 @@ func (trd *tarReadData) tarReadAll(rs io.ReadSeeker) error {
 						return err
 					}
 				}
-				target = filepath.ToSlash(filepath.Clean("/" + target)[1:])
+				target = path.Clean(filepath.ToSlash("/" + target)[1:])
 				// track and set handleAdded if an existing handler points to the target
 				if trd.linkAdd(name, target) && !trd.handleAdded {
 					list, err := trd.linkList(target)

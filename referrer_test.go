@@ -22,6 +22,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/olareg/olareg"
@@ -44,18 +45,18 @@ func TestReferrerList(t *testing.T) {
 	boolT := true
 	boolF := false
 	tempDir := t.TempDir()
-	err := copyfs.Copy(tempDir+"/"+testRepo, "./testdata/"+testRepo)
+	err := copyfs.Copy(filepath.Join(tempDir, testRepo), filepath.Join(".", "testdata", testRepo))
 	if err != nil {
 		t.Fatalf("failed to copy %s to tempDir: %v", testRepo, err)
 	}
-	err = copyfs.Copy(tempDir+"/"+externalRepo, "./testdata/"+externalRepo)
+	err = copyfs.Copy(filepath.Join(tempDir, externalRepo), filepath.Join(".", "testdata", externalRepo))
 	if err != nil {
 		t.Fatalf("failed to copy %s to tempDir: %v", externalRepo, err)
 	}
-	regRefHandler := olareg.New(oConfig.Config{
+	regRefHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "./testdata",
+			RootDir:   filepath.FromSlash("./testdata"),
 		},
 		API: oConfig.ConfigAPI{
 			Referrer: oConfig.ConfigAPIReferrer{
@@ -63,10 +64,13 @@ func TestReferrerList(t *testing.T) {
 			},
 		},
 	})
-	regNoRefHandler := olareg.New(oConfig.Config{
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
+	regNoRefHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "./testdata",
+			RootDir:   filepath.FromSlash("./testdata"),
 		},
 		API: oConfig.ConfigAPI{
 			Referrer: oConfig.ConfigAPIReferrer{
@@ -74,6 +78,9 @@ func TestReferrerList(t *testing.T) {
 			},
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	tsRef := httptest.NewServer(regRefHandler)
 	tsRefURL, _ := url.Parse(tsRef.URL)
 	tsRefHost := tsRefURL.Host
@@ -111,7 +118,7 @@ func TestReferrerList(t *testing.T) {
 	}{
 		{
 			name:     "ocidir",
-			reg:      "ocidir://" + tempDir,
+			reg:      "ocidir://" + filepath.ToSlash(tempDir),
 			external: tsRefHost,
 		},
 		{
@@ -122,7 +129,7 @@ func TestReferrerList(t *testing.T) {
 		{
 			name:     "reg-wo-referrer",
 			reg:      tsNoRefHost,
-			external: "ocidir://" + tempDir,
+			external: "ocidir://" + filepath.ToSlash(tempDir),
 		},
 	}
 	for _, tcServer := range ttServers {

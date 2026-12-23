@@ -32,12 +32,12 @@ func TestClose(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	tempDir := t.TempDir()
-	err := copyfs.Copy(filepath.Join(tempDir, "testrepo"), "../../testdata/testrepo")
+	err := copyfs.Copy(filepath.Join(tempDir, "testrepo"), filepath.FromSlash("../../testdata/testrepo"))
 	if err != nil {
 		t.Fatalf("failed to setup tempDir: %v", err)
 	}
 	o := New()
-	rStr := "ocidir://" + tempDir + "/testrepo:v3"
+	rStr := "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo:v3"
 	r, err := ref.New(rStr)
 	if err != nil {
 		t.Fatalf("failed to parse ref %s: %v", rStr, err)
@@ -87,14 +87,14 @@ func TestClose(t *testing.T) {
 
 	// check for existence of blobs
 	for _, d := range keepDesc {
-		file := filepath.Join(tempDir, "testrepo/blobs", d.Digest.Algorithm().String(), d.Digest.Encoded())
+		file := filepath.Join(tempDir, "testrepo", "blobs", d.Digest.Algorithm().String(), d.Digest.Encoded())
 		_, err = os.Stat(file)
 		if err != nil {
 			t.Errorf("failed to stat file being preserved: %s: %v", file, err)
 		}
 	}
 	for _, d := range delDesc {
-		file := filepath.Join(tempDir, "testrepo/blobs", d.Digest.Algorithm().String(), d.Digest.Encoded())
+		file := filepath.Join(tempDir, "testrepo", "blobs", d.Digest.Algorithm().String(), d.Digest.Encoded())
 		_, err = os.Stat(file)
 		if !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("file was not deleted by GC: %s: %v", file, err)

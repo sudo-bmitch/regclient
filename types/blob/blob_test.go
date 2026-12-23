@@ -22,6 +22,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"slices"
 	"sync"
 	"testing"
@@ -632,7 +633,7 @@ func TestOCI(t *testing.T) {
 }
 
 func TestTarReader(t *testing.T) {
-	fh, err := os.Open(fileLayer)
+	fh, err := os.Open(filepath.FromSlash(fileLayer))
 	if err != nil {
 		t.Fatalf("failed to open test data: %v", err)
 	}
@@ -678,7 +679,7 @@ func TestTarReader(t *testing.T) {
 
 	for _, tc := range tt {
 		t.Run(tc.name, func(t *testing.T) {
-			fh, err := os.Open(fileLayer)
+			fh, err := os.Open(filepath.FromSlash(fileLayer))
 			if err != nil {
 				t.Fatalf("failed to open test data: %v", err)
 			}
@@ -719,7 +720,7 @@ func TestTarReader(t *testing.T) {
 }
 
 func TestReadFile(t *testing.T) {
-	fileBytes, err := os.ReadFile(fileLayerWH)
+	fileBytes, err := os.ReadFile(filepath.FromSlash(fileLayerWH))
 	if err != nil {
 		t.Fatalf("failed to open test data: %v", err)
 	}
@@ -792,10 +793,11 @@ func TestReadFile(t *testing.T) {
 	}
 	for _, tc := range tt {
 		t.Run(tc.name, func(t *testing.T) {
-			fh, err := os.Open(fileLayerWH)
+			fh, err := os.Open(filepath.FromSlash(fileLayerWH))
 			if err != nil {
 				t.Fatalf("failed to open test data: %v", err)
 			}
+			defer fh.Close()
 			btr := NewTarReader(WithReader(fh), WithDesc(descriptor.Descriptor{Size: int64(len(fileBytes)), Digest: tc.dig, MediaType: mediatype.OCI1Layer}))
 			th, rdr, err := btr.ReadFile(tc.filename)
 			if tc.errRead != nil {

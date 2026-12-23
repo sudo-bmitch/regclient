@@ -16,13 +16,14 @@ package main
 
 import (
 	"fmt"
+	"path/filepath"
 	"testing"
 )
 
 func TestIndex(t *testing.T) {
 	tmpDir := t.TempDir()
-	latestRef := fmt.Sprintf("ocidir://%s/repo:latest", tmpDir)
-	artifactRef := fmt.Sprintf("ocidir://%s/repo:latest", tmpDir)
+	latestRef := fmt.Sprintf("ocidir://%s/repo:latest", filepath.ToSlash(tmpDir))
+	artifactRef := fmt.Sprintf("ocidir://%s/repo:latest", filepath.ToSlash(tmpDir))
 	srcRef := "ocidir://../../testdata/testrepo:v2"
 
 	// create index with 2 platforms from test repo

@@ -18,6 +18,7 @@ import (
 	"errors"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"testing"
 
 	"github.com/olareg/olareg"
@@ -31,15 +32,18 @@ func TestSandbox(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
 	boolT := true
-	regHandler := olareg.New(oConfig.Config{
+	regHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "../../../testdata",
+			RootDir:   filepath.FromSlash("../../../testdata"),
 		},
 		API: oConfig.ConfigAPI{
 			DeleteEnabled: &boolT,
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	ts := httptest.NewServer(regHandler)
 	tsURL, _ := url.Parse(ts.URL)
 	tsHost := tsURL.Host

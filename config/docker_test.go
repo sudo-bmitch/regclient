@@ -17,6 +17,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -156,6 +157,9 @@ func TestDocker(t *testing.T) {
 	}
 	for _, tc := range tt {
 		t.Run(tc.name, func(t *testing.T) {
+			if tc.expectCredHelper != "" && runtime.GOOS == "windows" {
+				t.Skipf("skipping credential helper (shell script) tests on windows")
+			}
 			h, ok := hostMap[tc.hostname]
 			if tc.expectMissing {
 				if ok {

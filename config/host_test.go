@@ -20,6 +20,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -503,6 +504,9 @@ func TestConfig(t *testing.T) {
 						t.Errorf("apiOpts field %s mismatch, expected %s, found %s", i, tc.hostExpect.APIOpts[i], tc.host.APIOpts[i])
 					}
 				}
+			}
+			if tc.host.CredHelper != "" && runtime.GOOS == "windows" {
+				t.Skipf("skipping credential helper (shell script) tests on windows")
 			}
 			cred := tc.host.GetCred()
 			if tc.credExpect.User != cred.User {

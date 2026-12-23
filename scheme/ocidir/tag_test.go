@@ -30,12 +30,12 @@ func TestTag(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	tempDir := t.TempDir()
-	err := copyfs.Copy(filepath.Join(tempDir, "testrepo"), "../../testdata/testrepo")
+	err := copyfs.Copy(filepath.Join(tempDir, "testrepo"), filepath.FromSlash("../../testdata/testrepo"))
 	if err != nil {
 		t.Fatalf("failed to setup tempDir: %v", err)
 	}
 	o := New()
-	tRef := "ocidir://" + tempDir + "/testrepo"
+	tRef := "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo"
 	r, err := ref.New(tRef)
 	if err != nil {
 		t.Fatalf("failed to parse ref %s: %v", tRef, err)
