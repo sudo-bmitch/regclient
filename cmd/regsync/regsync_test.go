@@ -52,30 +52,36 @@ func TestProcess(t *testing.T) {
 	boolT := true
 	var err error
 	tempDir := t.TempDir()
-	err = copyfs.Copy(tempDir+"/testrepo", "../../testdata/testrepo")
+	err = copyfs.Copy(filepath.FromSlash(tempDir+"/testrepo"), filepath.FromSlash("../../testdata/testrepo"))
 	if err != nil {
 		t.Fatalf("failed to copy testrepo to tempdir: %v", err)
 	}
-	err = copyfs.Copy(tempDir+"/external", "../../testdata/external")
+	err = copyfs.Copy(filepath.FromSlash(tempDir+"/external"), filepath.FromSlash("../../testdata/external"))
 	if err != nil {
 		t.Fatalf("failed to copy external to tempdir: %v", err)
 	}
-	regHandler := olareg.New(oConfig.Config{
+	regHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "../../testdata",
+			RootDir:   filepath.FromSlash("../../testdata"),
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	ts := httptest.NewServer(regHandler)
 	tsURL, _ := url.Parse(ts.URL)
 	tsHost := tsURL.Host
-	regROHandler := olareg.New(oConfig.Config{
+	regROHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "../../testdata",
+			RootDir:   filepath.FromSlash("../../testdata"),
 			ReadOnly:  &boolT,
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	tsRO := httptest.NewServer(regROHandler)
 	tsROURL, _ := url.Parse(tsRO.URL)
 	tsROHost := tsROURL.Host
@@ -554,15 +560,15 @@ defaults:
 		{
 			name: "ImageDigestTags",
 			sync: ConfigSync{
-				Source:     "ocidir://" + tempDir + "/testrepo:v1",
-				Target:     "ocidir://" + tempDir + "/test5:v1",
+				Source:     "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo:v1",
+				Target:     "ocidir://" + filepath.ToSlash(tempDir) + "/test5:v1",
 				Type:       "image",
 				DigestTags: &boolT,
 			},
 			action: actionCopy,
 			expect: map[string]digest.Digest{
-				"ocidir://" + tempDir + "/test5:v1":                                                d1,
-				fmt.Sprintf("ocidir://%s/test5:sha256-%s.%.16s.meta", tempDir, d1.Hex(), d3.Hex()): digest.Digest(d3.String()),
+				"ocidir://" + filepath.ToSlash(tempDir) + "/test5:v1":                                                d1,
+				fmt.Sprintf("ocidir://%s/test5:sha256-%s.%.16s.meta", filepath.ToSlash(tempDir), d1.Hex(), d3.Hex()): digest.Digest(d3.String()),
 			},
 			expErr: nil,
 		},
@@ -718,15 +724,15 @@ defaults:
 		{
 			name: "Image Self Digest Tag",
 			sync: ConfigSync{
-				Source:     "ocidir://" + tempDir + "/testrepo:mirror",
-				Target:     "ocidir://" + tempDir + "/test-mirror:mirror",
+				Source:     "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo:mirror",
+				Target:     "ocidir://" + filepath.ToSlash(tempDir) + "/test-mirror:mirror",
 				Type:       "image",
 				DigestTags: &boolT,
 			},
 			action: actionCopy,
 			expect: map[string]digest.Digest{
-				"ocidir://" + tempDir + "/test-mirror:mirror":                  dMirror,
-				"ocidir://" + tempDir + "/test-mirror:sha256-" + dMirror.Hex(): dMirror,
+				"ocidir://" + filepath.ToSlash(tempDir) + "/test-mirror:mirror":                  dMirror,
+				"ocidir://" + filepath.ToSlash(tempDir) + "/test-mirror:sha256-" + dMirror.Hex(): dMirror,
 			},
 			expErr: nil,
 		},
@@ -760,7 +766,7 @@ defaults:
 		{
 			name: "MissingRepository",
 			sync: ConfigSync{
-				Source: "ocidir://" + tempDir + "/testmissing",
+				Source: "ocidir://" + filepath.ToSlash(tempDir) + "/testmissing",
 				Target: tsHost + "/testmissing",
 				Type:   "repository",
 			},
@@ -891,8 +897,8 @@ func TestProcessRef(t *testing.T) {
 	// setup various globals normally done by loadConf
 	rc := regclient.New()
 	cs := ConfigSync{
-		Source: "ocidir://" + tempDir + "/testrepo",
-		Target: "ocidir://" + tempDir + "/testdest",
+		Source: "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo",
+		Target: "ocidir://" + filepath.ToSlash(tempDir) + "/testdest",
 		Type:   "repository",
 	}
 	syncSetDefaults(&cs, ConfigDefaults{})

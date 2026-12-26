@@ -43,12 +43,15 @@ import (
 func TestImageCheckBase(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	regHandler := olareg.New(oConfig.Config{
+	regHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "./testdata",
+			RootDir:   filepath.FromSlash("./testdata"),
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	ts := httptest.NewServer(regHandler)
 	tsURL, _ := url.Parse(ts.URL)
 	tsHost := tsURL.Host
@@ -177,12 +180,15 @@ func TestImageCheckBase(t *testing.T) {
 func TestImageConfig(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	regHandler := olareg.New(oConfig.Config{
+	regHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "./testdata",
+			RootDir:   filepath.FromSlash("./testdata"),
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	ts := httptest.NewServer(regHandler)
 	t.Cleanup(func() {
 		ts.Close()
@@ -271,19 +277,25 @@ func TestCopy(t *testing.T) {
 	ctx := context.Background()
 	boolT := true
 	copyHookErr := errors.New("copy hook failure")
-	regHandler := olareg.New(oConfig.Config{
+	regHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "./testdata",
+			RootDir:   filepath.FromSlash("./testdata"),
 		},
 	})
-	regROHandler := olareg.New(oConfig.Config{
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
+	regROHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "./testdata",
+			RootDir:   filepath.FromSlash("./testdata"),
 			ReadOnly:  &boolT,
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	ts := httptest.NewServer(regHandler)
 	tsRO := httptest.NewServer(regROHandler)
 	t.Cleanup(func() {
@@ -345,7 +357,7 @@ func TestCopy(t *testing.T) {
 		{
 			name: "ocidir to ocidir",
 			src:  "ocidir://./testdata/testrepo:v1",
-			tgt:  "ocidir://" + tempDir + "/testrepo-o2o:v1",
+			tgt:  "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo-o2o:v1",
 		},
 		{
 			name: "registry to registry",
@@ -366,7 +378,7 @@ func TestCopy(t *testing.T) {
 		{
 			name: "ocidir to ocidir with referrers and digest tags",
 			src:  "ocidir://./testdata/testrepo:v2",
-			tgt:  "ocidir://" + tempDir + "/testrepo-subject:v2",
+			tgt:  "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo-subject:v2",
 			opts: []ImageOpts{ImageWithReferrers(), ImageWithDigestTags()},
 		},
 		{
@@ -396,7 +408,7 @@ func TestCopy(t *testing.T) {
 		{
 			name: "ocidir to ocidir child/loop",
 			src:  "ocidir://./testdata/testrepo:child",
-			tgt:  "ocidir://" + tempDir + "/testrepo-loop:child",
+			tgt:  "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo-loop:child",
 			opts: []ImageOpts{ImageWithReferrers(), ImageWithDigestTags()},
 		},
 		{
@@ -414,13 +426,13 @@ func TestCopy(t *testing.T) {
 		{
 			name: "ocidir to ocidir mirror digest tag",
 			src:  "ocidir://./testdata/testrepo:mirror",
-			tgt:  "ocidir://" + tempDir + "/testrepo-mirror:mirror",
+			tgt:  "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo-mirror:mirror",
 			opts: []ImageOpts{ImageWithDigestTags()},
 		},
 		{
 			name: "ocidir to ocidir with blob reader hook",
 			src:  "ocidir://./testdata/testrepo:v1",
-			tgt:  "ocidir://" + tempDir + "/testrepo-reader-hook:v1",
+			tgt:  "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo-reader-hook:v1",
 			opts: []ImageOpts{ImageWithBlobReaderHook(func(b *blob.BReader) (*blob.BReader, error) {
 				desc := b.GetDescriptor()
 				blobBody, err := io.ReadAll(b)
@@ -441,7 +453,7 @@ func TestCopy(t *testing.T) {
 		{
 			name: "ocidir to ocidir with blob reader hook error",
 			src:  "ocidir://./testdata/testrepo:v1",
-			tgt:  "ocidir://" + tempDir + "/testrepo-reader-hook-err:v1",
+			tgt:  "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo-reader-hook-err:v1",
 			opts: []ImageOpts{ImageWithBlobReaderHook(func(b *blob.BReader) (*blob.BReader, error) {
 				return nil, copyHookErr
 			})},
@@ -480,25 +492,25 @@ func TestExportImport(t *testing.T) {
 	ctx := context.Background()
 	// copy testdata images into tempdir
 	tempDir := t.TempDir()
-	err := copyfs.Copy(tempDir+"/testrepo", "testdata/testrepo")
+	err := copyfs.Copy(filepath.Join(tempDir, "testrepo"), filepath.FromSlash("testdata/testrepo"))
 	if err != nil {
 		t.Fatalf("failed to copyfs to tempdir: %v", err)
 	}
 	// create regclient
 	rc := New()
-	rIn1, err := ref.New("ocidir://" + tempDir + "/testrepo:v1")
+	rIn1, err := ref.New("ocidir://" + filepath.ToSlash(tempDir) + "/testrepo:v1")
 	if err != nil {
 		t.Fatalf("failed to parse ref: %v", err)
 	}
-	rOut1, err := ref.New("ocidir://" + tempDir + "/testout:v1")
+	rOut1, err := ref.New("ocidir://" + filepath.ToSlash(tempDir) + "/testout:v1")
 	if err != nil {
 		t.Fatalf("failed to parse ref: %v", err)
 	}
-	rIn3, err := ref.New("ocidir://" + tempDir + "/testrepo:v3")
+	rIn3, err := ref.New("ocidir://" + filepath.ToSlash(tempDir) + "/testrepo:v3")
 	if err != nil {
 		t.Fatalf("failed to parse ref: %v", err)
 	}
-	rOut3, err := ref.New("ocidir://" + tempDir + "/testout:v3")
+	rOut3, err := ref.New("ocidir://" + filepath.ToSlash(tempDir) + "/testout:v3")
 	if err != nil {
 		t.Fatalf("failed to parse ref: %v", err)
 	}

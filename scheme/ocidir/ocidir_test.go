@@ -17,6 +17,7 @@ package ocidir
 import (
 	"encoding/json"
 	"errors"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -50,7 +51,7 @@ func TestIndex(t *testing.T) {
 	dig1 := digest.FromString("test digest 1")
 	dig2 := digest.FromString("test digest 2")
 	dig3 := digest.FromString("test digest 3")
-	r, err := ref.New("ocidir://" + tempDir + "/testrepo")
+	r, err := ref.New("ocidir://" + filepath.ToSlash(tempDir) + "/testrepo")
 	if err != nil {
 		t.Fatalf("failed to generate ref: %v", err)
 	}

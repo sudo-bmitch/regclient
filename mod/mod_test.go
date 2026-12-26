@@ -63,22 +63,28 @@ func TestMod(t *testing.T) {
 		t.Fatalf("failed to read testdata/layer.tar: %v", err)
 	}
 	bTrue := true
-	regSrc := olareg.New(oConfig.Config{
+	regSrc, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "../testdata",
+			RootDir:   filepath.FromSlash("../testdata"),
 			ReadOnly:  &bTrue,
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	tSrc := httptest.NewServer(regSrc)
 	tSrcURL, _ := url.Parse(tSrc.URL)
 	tSrcHost := tSrcURL.Host
-	regTgt := olareg.New(oConfig.Config{
+	regTgt, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "../testdata",
+			RootDir:   filepath.FromSlash("../testdata"),
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	tTgt := httptest.NewServer(regTgt)
 	tTgtURL, _ := url.Parse(tTgt.URL)
 	tTgtHost := tTgtURL.Host
@@ -444,7 +450,7 @@ func TestMod(t *testing.T) {
 			opts: []Opts{
 				WithConfigDigestAlgo(digest.SHA512),
 			},
-			ref: "ocidir://" + tempDir + "/testrepo:v1",
+			ref: "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo:v1",
 		},
 		{
 			name: "Config Time",
@@ -557,7 +563,7 @@ func TestMod(t *testing.T) {
 			opts: []Opts{
 				WithDigestAlgo(digest.SHA512),
 			},
-			ref: "ocidir://" + tempDir + "/testrepo:v1",
+			ref: "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo:v1",
 		},
 		{
 			name: "Expose Port",
@@ -692,7 +698,7 @@ func TestMod(t *testing.T) {
 			opts: []Opts{
 				WithLayerDigestAlgo(digest.SHA512),
 			},
-			ref: "ocidir://" + tempDir + "/testrepo:v1",
+			ref: "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo:v1",
 		},
 		// TODO(bmitch): enable when registry support is added
 		// {
@@ -935,7 +941,7 @@ func TestMod(t *testing.T) {
 			opts: []Opts{
 				WithManifestDigestAlgo(digest.SHA512),
 			},
-			ref: "ocidir://" + tempDir + "/testrepo:v1",
+			ref: "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo:v1",
 		},
 		{
 			name: "Add volume",

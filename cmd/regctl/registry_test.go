@@ -31,12 +31,15 @@ import (
 
 func TestRegistry(t *testing.T) {
 	// t.Parallel() // this is not parallel due to environment variable settings
-	regHandler := olareg.New(oConfig.Config{
+	regHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "./testdata",
+			RootDir:   filepath.FromSlash("./testdata"),
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	tsGood := httptest.NewServer(regHandler)
 	tsGoodURL, _ := url.Parse(tsGood.URL)
 	tsGoodHost := tsGoodURL.Host

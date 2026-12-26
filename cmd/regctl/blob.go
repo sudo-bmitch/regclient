@@ -177,7 +177,7 @@ regctl blob get busybox \
 		ValidArgs: []string{}, // do not auto complete repository or digest
 		RunE:      opts.runBlobGet,
 	}
-	cmd.Flags().StringVarP(&opts.format, "format", "", "{{printPretty .}}", "Format output with go template syntax")
+	cmd.Flags().StringVarP(&opts.format, "format", "", "", "Format output with go template syntax")
 	_ = cmd.RegisterFlagCompletionFunc("format", completeArgNone)
 	cmd.Flags().StringVarP(&opts.mt, "media-type", "", "", "Set the requested mediaType (deprecated)")
 	_ = cmd.RegisterFlagCompletionFunc("media-type", func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
@@ -482,17 +482,17 @@ func (opts *blopOpts) runBlobGet(cmd *cobra.Command, args []string) error {
 	switch opts.format {
 	case "raw":
 		opts.format = "{{ range $key,$vals := .RawHeaders}}{{range $val := $vals}}{{printf \"%s: %s\\n\" $key $val }}{{end}}{{end}}{{printf \"\\n%s\" .RawBody}}"
-	case "rawBody", "raw-body", "body":
-		_, err = io.Copy(cmd.OutOrStdout(), blob)
-		return err
+	case "rawBody", "raw-body", "body", "{{printPretty .}}":
+		opts.format = ""
 	case "rawHeaders", "raw-headers", "headers":
 		opts.format = "{{ range $key,$vals := .RawHeaders}}{{range $val := $vals}}{{printf \"%s: %s\\n\" $key $val }}{{end}}{{end}}"
-	case "{{printPretty .}}":
-		_, err = io.Copy(cmd.OutOrStdout(), blob)
-		return err
 	}
 
-	err = template.Writer(cmd.OutOrStdout(), opts.format, blob)
+	if opts.format == "" {
+		_, err = io.Copy(cmd.OutOrStdout(), blob)
+	} else {
+		err = template.Writer(cmd.OutOrStdout(), opts.format, blob)
+	}
 	if err != nil {
 		return err
 	}

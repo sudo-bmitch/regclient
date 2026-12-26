@@ -40,13 +40,8 @@ func TestPlatformParse(t *testing.T) {
 		darwinGoal.Variant = platLocal.Variant
 		darwinGoal.OSVersion = platLocal.OSVersion
 	}
-	windowsAMD64Goal := Platform{OS: "windows", Architecture: "amd64"}
-	if Compatible(Platform{OS: platLocal.OS, Architecture: platLocal.Architecture}, windowsAMD64Goal) {
-		windowsAMD64Goal.Variant = platLocal.Variant
-		windowsAMD64Goal.OSVersion = platLocal.OSVersion
-	}
 	windowsAMD64v2Goal := Platform{OS: "windows", Architecture: "amd64", Variant: "v2"}
-	if Compatible(Platform{OS: platLocal.OS, Architecture: platLocal.Architecture}, windowsAMD64v2Goal) {
+	if Compatible(Platform{OS: platLocal.OS, Architecture: platLocal.Architecture, Variant: platLocal.Variant}, windowsAMD64v2Goal) {
 		windowsAMD64v2Goal.OSVersion = platLocal.OSVersion
 	}
 	localAMD64Goal := Platform{OS: platLocal.OS, Architecture: "amd64"}
@@ -158,10 +153,10 @@ func TestPlatformParse(t *testing.T) {
 		{
 			name:  "windows amd64 with version",
 			parse: "windows/amd64,osver=10.0.17763.4974",
-			goal:  Platform{OS: "windows", Architecture: "amd64", Variant: windowsAMD64Goal.Variant, OSVersion: "10.0.17763.4974"},
+			goal:  Platform{OS: "windows", Architecture: "amd64", OSVersion: "10.0.17763.4974"},
 		},
 		{
-			name:  "windows amd64",
+			name:  "windows amd64 v2",
 			parse: "windows/amd64/v2",
 			goal:  windowsAMD64v2Goal,
 		},

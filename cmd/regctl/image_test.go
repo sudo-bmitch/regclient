@@ -36,12 +36,15 @@ import (
 func TestImageCheckBase(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	regHandler := olareg.New(oConfig.Config{
+	regHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
 			RootDir:   "../../testdata",
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	ts := httptest.NewServer(regHandler)
 	tsURL, _ := url.Parse(ts.URL)
 	tsHost := tsURL.Host
@@ -150,15 +153,18 @@ func TestImageCopy(t *testing.T) {
 	tempDir := t.TempDir()
 	srcRef := "ocidir://../../testdata/testrepo:v2"
 	boolT := true
-	regHandler := olareg.New(oConfig.Config{
+	regHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "../../testdata",
+			RootDir:   filepath.FromSlash("../../testdata"),
 		},
 		API: oConfig.ConfigAPI{
 			DeleteEnabled: &boolT,
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	ts := httptest.NewServer(regHandler)
 	tsURL, _ := url.Parse(ts.URL)
 	tsHost := tsURL.Host
@@ -167,7 +173,7 @@ func TestImageCopy(t *testing.T) {
 		_ = regHandler.Close()
 	})
 	t.Setenv(ConfigEnv, filepath.Join(tempDir, "config.json"))
-	_, err := cobraTest(t, nil, "registry", "set", tsHost, "--tls", "disabled")
+	_, err = cobraTest(t, nil, "registry", "set", tsHost, "--tls", "disabled")
 	if err != nil {
 		t.Fatalf("failed to disable TLS for internal registry")
 	}
@@ -180,8 +186,8 @@ func TestImageCopy(t *testing.T) {
 	}{
 		{
 			name:      "ocidir-to-ocidir",
-			args:      []string{"image", "copy", srcRef, "ocidir://" + tempDir + "testrepo:v2"},
-			expectOut: "ocidir://" + tempDir + "testrepo:v2",
+			args:      []string{"image", "copy", srcRef, "ocidir://" + filepath.ToSlash(tempDir) + "testrepo:v2"},
+			expectOut: "ocidir://" + filepath.ToSlash(tempDir) + "testrepo:v2",
 		},
 		{
 			name:      "ocidir-to-reg",
@@ -222,7 +228,7 @@ func TestImageCopy(t *testing.T) {
 
 func TestImageCreate(t *testing.T) {
 	tmpDir := t.TempDir()
-	imageRef := fmt.Sprintf("ocidir://%s/repo:scratch", tmpDir)
+	imageRef := fmt.Sprintf("ocidir://%s/repo:scratch", filepath.ToSlash(tmpDir))
 
 	out, err := cobraTest(t, nil, "image", "create", imageRef)
 	if err != nil {
@@ -238,7 +244,7 @@ func TestImageExportImport(t *testing.T) {
 	srcRef := "ocidir://../../testdata/testrepo:v2"
 	exportFile := tmpDir + "/export.tar"
 	exportName := "registry.example.com/repo:v2"
-	importRefA := fmt.Sprintf("ocidir://%s/repo:v2", tmpDir)
+	importRefA := fmt.Sprintf("ocidir://%s/repo:v2", filepath.ToSlash(tmpDir))
 
 	out, err := cobraTest(t, nil, "image", "export", "--name", exportName, srcRef, exportFile)
 	if err != nil {
@@ -346,7 +352,7 @@ func TestImageMod(t *testing.T) {
 	tmpDir := t.TempDir()
 	srcRef := "ocidir://../../testdata/testrepo:v3"
 	baseRef := "ocidir://../../testdata/testrepo:b1"
-	modRef := fmt.Sprintf("ocidir://%s/repo:mod", tmpDir)
+	modRef := fmt.Sprintf("ocidir://%s/repo:mod", filepath.ToSlash(tmpDir))
 	tt := []struct {
 		name        string
 		cmd         []string

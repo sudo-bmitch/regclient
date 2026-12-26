@@ -21,7 +21,6 @@ import (
 	"errors"
 	"io"
 	"os"
-	"path"
 	"path/filepath"
 	"testing"
 
@@ -39,12 +38,12 @@ func TestManifest(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	tempDir := t.TempDir()
-	err := copyfs.Copy(filepath.Join(tempDir, "testrepo"), "../../testdata/testrepo")
+	err := copyfs.Copy(filepath.Join(tempDir, "testrepo"), filepath.FromSlash("../../testdata/testrepo"))
 	if err != nil {
 		t.Fatalf("failed to setup tempDir: %v", err)
 	}
 	o := New()
-	rStr := "ocidir://" + tempDir + "/testrepo:v1"
+	rStr := "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo:v1"
 	r, err := ref.New(rStr)
 	if err != nil {
 		t.Fatalf("failed to parse ref %s: %v", rStr, err)
@@ -110,7 +109,7 @@ func TestManifest(t *testing.T) {
 	}
 
 	// test manifest put to a memfs
-	rStr = "ocidir://" + tempDir + "/put:v1"
+	rStr = "ocidir://" + filepath.ToSlash(tempDir) + "/put:v1"
 	putPath := filepath.Join(tempDir, "put")
 	rPut, err := ref.New(rStr)
 	if err != nil {
@@ -125,8 +124,12 @@ func TestManifest(t *testing.T) {
 		t.Fatalf("open oci-layout: %v", err)
 	}
 	lb, err := io.ReadAll(fh)
+	errC := fh.Close()
 	if err != nil {
 		t.Fatalf("readall oci-layout: %v", err)
+	}
+	if errC != nil {
+		t.Errorf("failed to close oci-layout: %v", errC)
 	}
 	l := v1.ImageLayout{}
 	err = json.Unmarshal(lb, &l)
@@ -137,13 +140,17 @@ func TestManifest(t *testing.T) {
 		t.Errorf("oci-layout version, expected 1.0.0, received %s", l.Version)
 	}
 	d := m.GetDescriptor().Digest
-	fh, err = os.Open(path.Join(putPath, "blobs", d.Algorithm().String(), d.Encoded()))
+	fh, err = os.Open(filepath.Join(putPath, "blobs", d.Algorithm().String(), d.Encoded()))
 	if err != nil {
 		t.Errorf("failed to open manifest blob: %v", err)
 	}
 	bRaw, err := io.ReadAll(fh)
+	errC = fh.Close()
 	if err != nil {
 		t.Fatalf("failed to read manifest blob: %v", err)
+	}
+	if errC != nil {
+		t.Errorf("failed to close manifest blob: %v", errC)
 	}
 	mRaw, err := m.RawBody()
 	if err != nil {
@@ -200,10 +207,10 @@ func TestManifest(t *testing.T) {
 	}
 	// verify digest for v1 has been deleted
 	mh1D := mh1.GetDescriptor().Digest
-	fh, err = os.Open(path.Join(tempDir, "testrepo/blobs", mh1D.Algorithm().String(), mh1D.Encoded()))
+	fh, err = os.Open(filepath.Join(tempDir, "testrepo", "blobs", mh1D.Algorithm().String(), mh1D.Encoded()))
 	if err == nil {
 		t.Errorf("manifest blob exists for %s: %v", r.Tag, err)
-		fh.Close()
+		_ = fh.Close()
 	}
 	// verify v1 tag removed
 	o = New()

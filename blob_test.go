@@ -729,7 +729,7 @@ func TestBlobCopy(t *testing.T) {
 	t.Parallel()
 	blobRepoA := "/proj/repo-a"
 	blobRepoB := "/proj/repo-b"
-	ctx := context.Background()
+	ctx := t.Context()
 	blobChunk := 512
 	// include a random blob
 	seed := time.Now().UTC().Unix()

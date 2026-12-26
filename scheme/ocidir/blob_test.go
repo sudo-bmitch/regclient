@@ -34,13 +34,13 @@ func TestBlob(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	tempDir := t.TempDir()
-	err := copyfs.Copy(tempDir+"/testrepo", "../../testdata/testrepo")
+	err := copyfs.Copy(tempDir+"/testrepo", filepath.FromSlash("../../testdata/testrepo"))
 	if err != nil {
 		t.Fatalf("failed to copyfs to tempdir: %v", err)
 	}
 	o := New()
 	// get manifest to lookup config digest
-	rStr := "ocidir://" + tempDir + "/testrepo:v1"
+	rStr := "ocidir://" + filepath.ToSlash(tempDir) + "/testrepo:v1"
 	rInd, err := ref.New(rStr)
 	if err != nil {
 		t.Fatalf("failed to parse ref %s: %v", rStr, err)
@@ -125,7 +125,7 @@ func TestBlob(t *testing.T) {
 
 	// blob put
 	newDir := "newrepo"
-	rNew, err := ref.New("ocidir://" + tempDir + "/" + newDir + ":v1")
+	rNew, err := ref.New("ocidir://" + filepath.ToSlash(tempDir) + "/" + newDir + ":v1")
 	if err != nil {
 		t.Fatalf("failed to create new ref: %v", err)
 	}
@@ -163,7 +163,7 @@ func TestBlob(t *testing.T) {
 		t.Errorf("stat of a deleted blob did not fail")
 	}
 	// concurrent blob put, without the descriptor to test for races
-	rPut, err := ref.New("ocidir://" + tempDir + "/put@" + dl[0].Digest.String())
+	rPut, err := ref.New("ocidir://" + filepath.ToSlash(tempDir) + "/put@" + dl[0].Digest.String())
 	if err != nil {
 		t.Fatalf("failed to parse ref: %v", err)
 	}
@@ -188,7 +188,7 @@ func TestBlob(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	fd, err = os.Open(filepath.Join(tempDir, "put/blobs", cd.Digest.Algorithm().String(), cd.Digest.Encoded()))
+	fd, err = os.Open(filepath.Join(tempDir, "put", "blobs", cd.Digest.Algorithm().String(), cd.Digest.Encoded()))
 	if err != nil {
 		t.Fatalf("blob put open file: %v", err)
 	}

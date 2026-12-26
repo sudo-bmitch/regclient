@@ -518,7 +518,7 @@ func (opts *artifactOpts) runArtifactGet(cmd *cobra.Command, args []string) erro
 				if f == "" {
 					f = l.Digest.Encoded()
 				}
-				f = path.Clean("/" + f)
+				f = path.Clean("/" + filepath.ToSlash(f))
 				if strings.HasSuffix(l.Annotations[ociAnnotTitle], "/") || l.Annotations["io.deis.oras.content.unpack"] == "true" {
 					f = f + "/"
 				}
@@ -546,13 +546,13 @@ func (opts *artifactOpts) runArtifactGet(cmd *cobra.Command, args []string) erro
 				}
 				// if there's a trailing slash, expand the compressed blob into the folder
 				if strings.HasSuffix(f, "/") {
-					err = archive.Extract(ctx, filepath.Join(opts.outputDir, f), rdr)
+					err = archive.Extract(ctx, filepath.Join(opts.outputDir, filepath.FromSlash(f)), rdr)
 					if err != nil {
 						return err
 					}
 				} else {
 					// create file as writer
-					out := filepath.Join(opts.outputDir, f)
+					out := filepath.Join(opts.outputDir, filepath.FromSlash(f))
 					//#nosec G304 command is run by a user accessing their own files
 					fh, err := os.Create(out)
 					if err != nil {
@@ -897,13 +897,16 @@ func (opts *artifactOpts) runArtifactPut(cmd *cobra.Command, args []string) erro
 					if err != nil {
 						return err
 					}
-					defer tf.Close()
 					// change the file being opened to the temp file
 					openF = tf.Name()
 					defer os.Remove(openF)
 					err = archive.Tar(ctx, f, tf, archive.TarCompressGzip)
+					errC := tf.Close()
 					if err != nil {
 						return err
+					}
+					if errC != nil {
+						return errC
 					}
 					if !strings.HasSuffix(f, "/") {
 						f = f + "/"

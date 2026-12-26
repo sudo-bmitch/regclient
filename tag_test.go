@@ -20,6 +20,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -39,24 +40,30 @@ func TestTag(t *testing.T) {
 	ctx := context.Background()
 	boolT := true
 	boolF := false
-	regRWHandler := olareg.New(oConfig.Config{
+	regRWHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "./testdata",
+			RootDir:   filepath.FromSlash("./testdata"),
 		},
 		API: oConfig.ConfigAPI{
 			DeleteEnabled: &boolT,
 		},
 	})
-	regROHandler := olareg.New(oConfig.Config{
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
+	regROHandler, err := olareg.New(oConfig.Config{
 		Storage: oConfig.ConfigStorage{
 			StoreType: oConfig.StoreMem,
-			RootDir:   "./testdata",
+			RootDir:   filepath.FromSlash("./testdata"),
 		},
 		API: oConfig.ConfigAPI{
 			DeleteEnabled: &boolF,
 		},
 	})
+	if err != nil {
+		t.Fatalf("failed to setup registry: %v", err)
+	}
 	tsRW := httptest.NewServer(regRWHandler)
 	tsRWURL, _ := url.Parse(tsRW.URL)
 	tsRWHost := tsRWURL.Host
@@ -90,7 +97,7 @@ func TestTag(t *testing.T) {
 		WithRegOpts(reg.WithDelay(delayInit, delayMax)),
 	)
 	tempDir := t.TempDir()
-	err := copyfs.Copy(tempDir+"/"+existingRepo, "./testdata/"+existingRepo)
+	err = copyfs.Copy(filepath.Join(tempDir, existingRepo), filepath.Join(".", "testdata", existingRepo))
 	if err != nil {
 		t.Fatalf("failed to copy %s to tempDir: %v", existingRepo, err)
 	}
@@ -110,7 +117,7 @@ func TestTag(t *testing.T) {
 		},
 		{
 			name: "ocidir",
-			repo: "ocidir://" + tempDir + "/" + existingRepo,
+			repo: "ocidir://" + filepath.ToSlash(tempDir) + "/" + existingRepo,
 		},
 	}
 	for _, tc := range tt {

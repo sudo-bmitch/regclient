@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Shell scripts do not work on Windows, so tests are skipped there.
+
+//go:build !windows
+
 package config
 
 import (
