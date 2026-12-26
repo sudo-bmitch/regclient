@@ -87,7 +87,7 @@ if [ -x "$(command -v gh-token)" ]; then
 fi
 get_pr_changelog() {
   # the greps are ugly, better parsing options are welcome
-  curl -sL ${gh_auth:+-H "${gh_auth}"} \
+  curl -fLsS --retry 3 ${gh_auth:+-H "${gh_auth}"} \
     -H "Accept: application/vnd.github+json" \
     -H "X-GitHub-Api-Version: 2022-11-28" \
     "https://api.github.com/repos/${gh_repo}/pulls/${1}" \
@@ -99,7 +99,7 @@ get_pr_changelog() {
 }
 
 get_pr_user() {
-  curl -sL ${gh_auth:+-H "${gh_auth}"} \
+  curl -fLsS --retry 3 ${gh_auth:+-H "${gh_auth}"} \
     -H "Accept: application/vnd.github+json" \
     -H "X-GitHub-Api-Version: 2022-11-28" \
     "https://api.github.com/repos/${gh_repo}/pulls/${1}" \
