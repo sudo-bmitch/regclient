@@ -1,5 +1,34 @@
 # Release Notes
 
+## Release v0.12.1-rc1
+
+Security:
+
+- <https://github.com/regclient/regclient/security/advisories/GHSA-v82w-3cq3-mx3g> ([PR 1166][pr-1166])
+- <https://github.com/regclient/regclient/security/advisories/GHSA-58fq-2q7p-8m99> ([PR 1166][pr-1166])
+
+Features:
+
+- `regsync` stats. ([PR 1165][pr-1165])
+
+Fixes:
+
+- Improve Windows support. ([PR 1166][pr-1166])
+- Add retries to curl commands. ([PR 1167][pr-1167])
+
+Other changes:
+
+- Remove tidelift. ([PR 1164][pr-1164])
+
+Contributors:
+
+- @sudo-bmitch
+
+[pr-1164]: https://github.com/regclient/regclient/pull/1164
+[pr-1165]: https://github.com/regclient/regclient/pull/1165
+[pr-1166]: https://github.com/regclient/regclient/pull/1166
+[pr-1167]: https://github.com/regclient/regclient/pull/1167
+
 ## Release v0.12.0
 
 Security:
